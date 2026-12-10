@@ -1,0 +1,14 @@
+name: probe
+on: {workflow_dispatch: {}}
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - name: egress-control
+        run: curl -s -o /dev/null -w "control=%{http_code} time=%{time_total}\n" --max-time 15 https://api.github.com/meta
+      - name: aks-tcp
+        run: timeout 25 bash -c 'exec 3<>/dev/tcp/85.210.91.198/443 && echo tcp-open' || echo "tcp-fail rc=$?"
+      - name: aks-curl
+        run: curl -skv --max-time 20 https://wandb-msaip-ttj474qu.hcp.uksouth.azmk8s.io/version 2>&1 | tail -20 || echo "curl-fail rc=$?"
+      - name: aks-openssl
+        run: timeout 25 openssl s_client -connect 85.210.91.198:443 -servername wandb-msaip-ttj474qu.hcp.uksouth.azmk8s.io -brief < /dev/null 2>&1 | head -20 || echo "ssl-fail rc=$?"
